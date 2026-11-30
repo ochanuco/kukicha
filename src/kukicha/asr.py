@@ -36,6 +36,8 @@ class Asr(Protocol):
 
     def unload_if_idle(self) -> bool: ...
 
+    def preload(self) -> None: ...
+
 
 @dataclass(frozen=True)
 class Runtime:
@@ -164,6 +166,26 @@ class WhisperAsr:
             self._last_used = time.monotonic()
             self._state = "ready"
             return result
+
+    def preload(self) -> None:
+        """モデルを外さない設定（CPU の既定）なら、起動時に読み込む。
+
+        使う時に読み込むと、起動後の最初の発話だけ読み込みの十数秒が返事に乗る。
+        外す設定（GPU の既定）は VRAM を他の仕事に返すためなので、使う時まで読み込まない。
+        失敗しても起動は止めず、最初の文字起こしで読み込み直す。
+        """
+        with self._lock:
+            if self._model is not None or self._resolve().idle_unload_seconds != 0:
+                return
+            try:
+                self._model = self._load()
+            except Exception:
+                self._drop()
+                self._state = "idle"
+                log.exception("whisper preload failed; loading on first use")
+                return
+            self._last_used = time.monotonic()
+            self._state = "ready"
 
     def unload_if_idle(self) -> bool:
         if not self._lock.acquire(blocking=False):

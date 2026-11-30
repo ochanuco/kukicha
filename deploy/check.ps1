@@ -1,4 +1,4 @@
-﻿# 配備した版が応答するまで /healthz を待つ。Whisper のモデルが読み込まれているか(engine)は問わない。
+﻿# 配備した版が応答するまで /healthz を待つ。モデルを外さない設定（CPU）では読み込み終えてから応答し始めるので、その分も待つ。
 # 配備ワークフローが、タスクを起こした後に実行する。
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -9,7 +9,7 @@ if (Test-Path -LiteralPath $releaseJson) {
     $expected = (Get-Content -LiteralPath $releaseJson -Raw -Encoding UTF8 | ConvertFrom-Json).version
 }
 
-$deadline = (Get-Date).AddSeconds(60)
+$deadline = (Get-Date).AddSeconds(120)
 $last = ""
 while ((Get-Date) -lt $deadline) {
     try {
@@ -29,5 +29,5 @@ while ((Get-Date) -lt $deadline) {
     }
     Start-Sleep -Seconds 2
 }
-Write-Host "healthz が 60 秒以内に応答しなかった: $last"
+Write-Host "healthz が 120 秒以内に応答しなかった: $last"
 exit 1

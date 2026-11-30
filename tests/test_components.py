@@ -93,6 +93,35 @@ def test_asr_keeps_model_while_recently_used(monkeypatch):
     assert asr.unload_if_idle() is False and asr.state == "ready"
 
 
+def test_asr_preloads_when_the_model_is_never_unloaded(monkeypatch):
+    asr = _asr(monkeypatch, _Model(), idle_unload_seconds=0)
+    asr.preload()
+    assert asr.state == "ready" and asr._model is not None
+
+
+def test_asr_does_not_preload_when_the_model_is_unloaded_while_idle(monkeypatch):
+    asr = _asr(monkeypatch, _Model(), idle_unload_seconds=300)
+    asr.preload()
+    assert asr.state == "idle" and asr._model is None
+
+
+def test_asr_preload_failure_leaves_loading_to_first_use(monkeypatch):
+    asr = WhisperAsr("tiny", "/nonexistent", device="cpu", idle_unload_seconds=0)
+    loads = iter([RuntimeError("download failed"), _Model()])
+
+    def load():
+        r = next(loads)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    monkeypatch.setattr(asr, "_load", load)
+    asr.preload()
+    assert asr.state == "idle" and asr._model is None
+    assert asr.transcribe(np.zeros(16000, np.float32), "ja", None) == []
+    assert asr.state == "ready"
+
+
 def test_asr_out_of_memory_is_a_tool_error_and_frees_the_model(monkeypatch):
     asr = _asr(monkeypatch, _Model(RuntimeError("CUDA failed with error out of memory")))
     with pytest.raises(ToolError, match="out of GPU memory"):

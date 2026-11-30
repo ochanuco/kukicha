@@ -71,6 +71,8 @@ def create_app(
                 await asyncio.sleep(idle_check_seconds)
                 await run_in_threadpool(asr.unload_if_idle)
 
+        # 読み込み終えてから待ち受けを始めるので、check.ps1 の /healthz は読み込みの完了を待つことになる
+        await run_in_threadpool(asr.preload)
         task = asyncio.create_task(unload_loop())
         try:
             yield
