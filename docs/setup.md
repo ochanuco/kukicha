@@ -122,10 +122,11 @@ upgrades. Delete the recordings afterwards if they are not needed.
 
 ```powershell
 Start-ScheduledTask kukicha
-C:\apps\kukicha\current\deploy\check.ps1   # waits up to 60 s for /healthz
+C:\apps\kukicha\current\deploy\check.ps1   # waits up to 120 s for /healthz
 ```
 
-`/healthz` answers with `engine: idle` until the first call loads Whisper.
+On CPU, `/healthz` answers only after Whisper is loaded at startup (`engine: ready`).
+On CUDA it answers with `engine: idle` until the first call loads Whisper.
 From the gateway:
 
 ```sh

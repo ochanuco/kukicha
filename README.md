@@ -84,10 +84,12 @@ directory or the project root, falling back to the package version.
 
 ## GPU memory
 
-The Whisper model is loaded on the first call. On CUDA the machine is shared
-with other GPU workloads, so the model is unloaded after `idleUnloadSeconds`
-(300 s) without a call to give the VRAM back. On CPU there is nothing to give
-back, so it stays loaded. The defaults are `large-v3-turbo` with `int8_float16`
+On CUDA the machine is shared with other GPU workloads, so the Whisper model is
+loaded on the first call and unloaded after `idleUnloadSeconds` (300 s) without
+a call to give the VRAM back. When the model is never unloaded
+(`idleUnloadSeconds` 0, the CPU default), it is loaded at startup instead, and
+the server starts listening once it is loaded, so the first call does not wait
+for the load. A failed load at startup is logged and retried on the first call. The defaults are `large-v3-turbo` with `int8_float16`
 on CUDA and `small` with `int8` on CPU. The speaker model and the VAD run on
 CPU.
 

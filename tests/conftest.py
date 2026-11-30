@@ -46,6 +46,7 @@ class FakeAsr:
         self.segments = segments
         self.calls = []
         self.state = "idle"
+        self.preloaded = False
 
     def transcribe(self, audio, language, initial_prompt):
         self.calls.append((len(audio), language, initial_prompt))
@@ -54,6 +55,9 @@ class FakeAsr:
 
     def unload_if_idle(self):
         return False
+
+    def preload(self):
+        self.preloaded = True
 
 
 class FakeEncoder:

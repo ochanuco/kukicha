@@ -42,6 +42,15 @@ def args(**over):
     return {"audio": wav_b64(2.0), "language": "ja", "speaker": OWNER, **over}
 
 
+def test_preloads_the_model_before_serving(store):
+    asr = FakeAsr([])
+    transcriber = Transcriber(FakeVad(), asr, FakeEncoder(voices=[]), store)
+    app = create_app(McpServer(transcriber, "r1"), BearerAuthenticator({"dev": TOKEN}), asr, "r1")
+    with TestClient(app) as c:
+        assert asr.preloaded
+        assert c.get("/healthz").status_code == 200
+
+
 def test_healthz_needs_no_auth(client):
     res = client.get("/healthz")
     assert res.status_code == 200
