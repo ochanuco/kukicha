@@ -5,6 +5,8 @@ $ErrorActionPreference = "Stop"
 
 $App = if ($env:APP_NAME) { $env:APP_NAME } else { "kukicha" }
 $Port = 8191
+# 同じ機械のほかのアプリも deploy\run.ps1 をタスクで動かすので、このアプリのフォルダの下のものに限る
+$RunScript = [regex]::Escape("\apps\$App\") + "[^`"]*\\deploy\\run\.ps1"
 
 if (Get-ScheduledTask -TaskName $App -ErrorAction SilentlyContinue) {
     Stop-ScheduledTask -TaskName $App -ErrorAction SilentlyContinue
@@ -14,7 +16,7 @@ function Get-Leftover {
     $ids = @()
     # venv の python.exe は本体の python.exe を子として起こすので、コマンドラインと待ち受けの両方で探す
     $ids += @(Get-CimInstance Win32_Process -Filter "Name = 'python.exe' OR Name = 'powershell.exe' OR Name = 'pwsh.exe'" |
-        Where-Object { $_.CommandLine -match "-m\s+$App\s+serve" -or $_.CommandLine -match "\\deploy\\run\.ps1" } |
+        Where-Object { $_.CommandLine -match "-m\s+$App\s+serve" -or $_.CommandLine -match $RunScript } |
         ForEach-Object { [int]$_.ProcessId })
     $ids += @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue |
         ForEach-Object { [int]$_.OwningProcess })
